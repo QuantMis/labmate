@@ -123,6 +123,15 @@ Per-table policies are documented in each domain file.
 
 ## Status
 
-This is the agreed design as of the initial brainstorm. It is **not yet implemented**
-in SQL/migrations — that's the next step. Open implementation details (formula engine,
-per-trial vs aggregate calculations, value storage) are noted inline in the domain files.
+Implemented as the initial Supabase migration in [`supabase/migrations/`](../../supabase/migrations/):
+
+- `…_init_schema.sql` — enums, tables, constraints, indexes, `updated_at` trigger
+- `…_functions.sql` — `handle_new_user`, RLS access helpers, `fork_experiment`, `publish_lab`, `join_lab`
+- `…_policies.sql` — RLS enabled + all policies
+
+The SQL has been validated end-to-end against Postgres 16 (via PGlite): all migrations
+apply cleanly and the trigger, the apparatus `CHECK`, `fork_experiment`, and both
+`publish_lab` paths behave as designed. It still needs to be **applied to a database** —
+`pnpm db:start && pnpm db:reset` locally (Docker), then `pnpm db:types` to generate the
+TypeScript types. Open implementation details (formula engine, per-trial vs aggregate
+calculations, value storage) are noted inline in the domain files.
