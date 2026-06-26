@@ -241,8 +241,14 @@ begin
     raise exception 'lab not found or not open for joining';
   end if;
 
+  -- Guest status is taken from the signed JWT (authoritative), with the
+  -- profiles column only as a fallback: users can edit their own profile, so
+  -- the is_guest column alone must not gate access.
   if not _lab.allow_guests
-     and exists (select 1 from profiles where id = _uid and is_guest) then
+     and (
+       coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)
+       or exists (select 1 from profiles where id = _uid and is_guest)
+     ) then
     raise exception 'this lab requires an account';
   end if;
 
@@ -255,6 +261,42 @@ begin
   end if;
 
   return _lab.id;
+end;
+$$;
+
+-- Constrained self-service updates to one's OWN participant row. These exist
+-- instead of a blanket self-update RLS policy, which would let a participant
+-- change their own role (privilege escalation) or hop into another group
+-- (IDOR — group membership gates all recorded data). Each whitelists exactly
+-- the columns that may change; role and lab_id can only be changed by the host.
+
+create or replace function set_my_participant_status(_lab_id uuid, _status participant_status)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'must be authenticated'; end if;
+  if _status not in ('joined', 'active', 'left') then
+    raise exception 'status % is not self-settable', _status;
+  end if;
+  update lab_participants
+    set status = _status
+    where lab_id = _lab_id and profile_id = auth.uid();
+  if not found then raise exception 'not a participant of this lab'; end if;
+end;
+$$;
+
+create or replace function set_my_group(_lab_id uuid, _group_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'must be authenticated'; end if;
+  -- may only join a group that belongs to this same lab (null = leave group)
+  if _group_id is not null and not exists (
+       select 1 from lab_groups where id = _group_id and lab_id = _lab_id) then
+    raise exception 'group does not belong to this lab';
+  end if;
+  update lab_participants
+    set group_id = _group_id
+    where lab_id = _lab_id and profile_id = auth.uid();
+  if not found then raise exception 'not a participant of this lab'; end if;
 end;
 $$;
 
@@ -272,3 +314,5 @@ grant execute on function analysis_lab(uuid)        to authenticated, anon;
 grant execute on function fork_experiment(uuid) to authenticated;
 grant execute on function publish_lab(uuid, lab_kind, lab_pace, text, boolean, timestamptz, text) to authenticated;
 grant execute on function join_lab(text, text) to authenticated;
+grant execute on function set_my_participant_status(uuid, participant_status) to authenticated;
+grant execute on function set_my_group(uuid, uuid) to authenticated;

@@ -98,14 +98,15 @@ create policy lab_groups_select on lab_groups
 create policy lab_groups_write on lab_groups
   for all using (is_lab_host(lab_id)) with check (is_lab_host(lab_id));
 
--- Participants: host manages; a user may read co-participants and update
--- their own row (e.g. status). Joining is done via join_lab (definer).
+-- Participants: host manages all rows; a participant may read co-participants.
+-- There is deliberately NO blanket self-update policy: it would let a student
+-- change their own role (privilege escalation) or hop into another group
+-- (IDOR). Self-service changes go through the column-whitelisted definer fns
+-- set_my_participant_status / set_my_group. Joining is via join_lab (definer).
 create policy lab_participants_select on lab_participants
   for select using (is_lab_host(lab_id) or is_lab_participant(lab_id));
 create policy lab_participants_host_write on lab_participants
   for all using (is_lab_host(lab_id)) with check (is_lab_host(lab_id));
-create policy lab_participants_self_update on lab_participants
-  for update using (profile_id = auth.uid()) with check (profile_id = auth.uid());
 
 -- ───────────────────────  data (group-scoped)  ────────────────────────
 create policy readings_select on readings

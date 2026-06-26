@@ -64,7 +64,9 @@ Why anonymous auth instead of a bespoke guest identity:
 
 Whether guests are allowed is decided **per lab** by the host via
 [`labs.allow_guests`](./labs.md#labs). If guests are disallowed, the join flow requires
-a non-anonymous session.
+a non-anonymous session. That gate reads the **signed `is_anonymous` JWT claim**
+(authoritative) rather than the `is_guest` column — users can edit their own profile, so
+`is_guest` is a convenience flag only and must never be the sole basis for access.
 
 ## RLS
 

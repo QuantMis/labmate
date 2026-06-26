@@ -196,7 +196,7 @@ This avoids exposing a broad public read on `labs` just to look up a code.
 | ----- | ------ | ------ |
 | `labs` | host, or any current `lab_participants` member; code-based discovery via `join_lab` | host only |
 | `lab_measurements`, `lab_calculations`, `lab_apparatus`, `lab_groups` | any participant of the parent lab | host only |
-| `lab_participants` | participants can see co-participants of the same lab | host manages; a user may insert/update **their own** row via `join_lab` and to set `status`/`group_id` where permitted |
+| `lab_participants` | host, or co-participants of the same lab | host manages all rows. A participant changes only their **own** `status`/`group` via the column-whitelisted `set_my_participant_status` / `set_my_group` RPCs — there is **no blanket self-update policy** (it would allow role escalation / group-hopping). `set_my_group` only accepts a group in the same lab. Joining is via `join_lab`. |
 
 ## Related
 
