@@ -1,0 +1,22 @@
+{
+  "name": "labmate",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20",
+    "pnpm": ">=9"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @labmate/web dev",
+    "build": "pnpm --filter @labmate/web build",
+    "preview": "pnpm --filter @labmate/web preview",
+    "check": "pnpm --filter @labmate/web check",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:diff": "supabase db diff",
+    "db:push": "supabase db push",
+    "db:types": "supabase gen types typescript --local > apps/web/src/lib/database.types.ts"
+  }
+}
